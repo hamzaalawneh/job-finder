@@ -152,7 +152,79 @@ def fetch_inspire(company):
     return jobs
 
 
+def fetch_zoho(company):
+    """Zoho Recruit career sites (e.g. statusneo.zohorecruit.in).
+
+    The page embeds every job as JSON, so read it from there.
+    """
+    base = f"https://{company['slug']}"
+    page = html_lib.unescape(_get_text(f"{base}/jobs/Careers"))
+    decoder = json.JSONDecoder()
+    jobs, pos = [], 0
+    while True:
+        start = page.find('{"Remote_Job"', pos)
+        if start < 0:
+            break
+        try:
+            rec, pos = decoder.raw_decode(page, start)
+        except ValueError:
+            pos = start + 1
+            continue
+        if not rec.get("Publish", True):
+            continue
+        title = (rec.get("Posting_Title") or "").strip()
+        if not title:
+            continue
+        slug = re.sub(r"[^A-Za-z0-9]+", "-", title).strip("-")
+        location = ", ".join(p for p in (rec.get("City"), rec.get("Country")) if p)
+        jobs.append(
+            {
+                "id": f"zoho:{company['slug']}:{rec['id']}",
+                "title": title,
+                "company": company["name"],
+                "location": location,
+                "url": f"{base}/jobs/Careers/{rec['id']}/{slug}?source=CareerSite",
+                "posted": (rec.get("Date_Opened") or "")[:10],
+            }
+        )
+    return jobs
+
+
+def fetch_datasack(company):
+    """Datasack (datasack.in/career): jobs are accordion items on one WordPress page.
+
+    There is no link per job, so every card links to the career page.
+    """
+    url = f"https://{company['slug']}/career/"
+    page = _get_text(url)
+    jobs = []
+    for title, body in re.findall(
+        r'class="elementor-toggle-title"[^>]*>(.*?)</a>(.*?)(?=elementor-toggle-item|$)',
+        page,
+        re.S,
+    ):
+        title = re.sub(r"\s+", " ", html_lib.unescape(re.sub(r"<[^>]+>", " ", title))).strip()
+        loc = re.search(r"Location:\s*<span[^>]*>(.*?)</span>", body, re.S)
+        if not title or not loc:
+            continue
+        location = re.sub(r"\s+", " ", html_lib.unescape(re.sub(r"<[^>]+>", " ", loc.group(1)))).strip()
+        slug = re.sub(r"[^a-z0-9]+", "-", f"{title}-{location}".lower()).strip("-")
+        jobs.append(
+            {
+                "id": f"datasack:{slug}",
+                "title": title,
+                "company": company["name"],
+                "location": location,
+                "url": url,
+                "posted": "",
+            }
+        )
+    return jobs
+
+
 FETCHERS = {
+    "zoho": fetch_zoho,
+    "datasack": fetch_datasack,
     "inspire": fetch_inspire,
     "pinpoint": fetch_pinpoint,
     "workable": fetch_workable,
