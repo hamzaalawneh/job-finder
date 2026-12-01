@@ -3,13 +3,13 @@ name: Update job page
 on:
   schedule:
     # GitHub uses UTC. Jordan is UTC+3 all year.
-    # Runs start early because GitHub often starts scheduled jobs late.
-    - cron: "30 6 * * *"   # about 09:30 Jordan time, page ready by 10:00
-    - cron: "30 12 * * *"  # about 15:30 Jordan time, page ready by 16:00
-  workflow_dispatch:       # lets you click "Run workflow" to update now
+    # Every 30 minutes from 04:00 to 16:30 UTC = 07:00 to 19:30 Jordan time.
+    # GitHub may start runs late or skip some when it is busy.
+    - cron: "*/30 4-16 * * *"
+  workflow_dispatch:       # lets you click "Run workflow" to check now
 
 permissions:
-  contents: write   # to save seen.json back to the repo
+  contents: write   # to save seen.json and state.json back to the repo
   pages: write      # to publish the page
   id-token: write   # required by the Pages deploy step
 
@@ -20,6 +20,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.build.outputs.changed }}
     steps:
       - uses: actions/checkout@v4
 
@@ -28,24 +30,29 @@ jobs:
           python-version: "3.12"
 
       - name: Build the page
+        id: build
         run: python main.py
 
-      - name: Save seen.json
+      - name: Save seen.json and state.json
         run: |
           git config user.name "job-finder-bot"
           git config user.email "job-finder-bot@users.noreply.github.com"
-          git add seen.json
-          git diff --cached --quiet || git commit -m "Update seen jobs"
+          git add seen.json state.json
+          git diff --cached --quiet || git commit -m "Update job state"
+          git pull --rebase origin main
           git push
 
       - uses: actions/configure-pages@v5
+        if: steps.build.outputs.changed == 'true'
 
       - uses: actions/upload-pages-artifact@v3
+        if: steps.build.outputs.changed == 'true'
         with:
           path: site
 
   deploy:
     needs: build
+    if: needs.build.outputs.changed == 'true'   # publish only when the job list changed
     runs-on: ubuntu-latest
     environment:
       name: github-pages
