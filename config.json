@@ -1,5 +1,5 @@
 {
-  "location_contains": ["riyadh"],
+  "location_contains": ["riyadh", "ksa"],
   "title_include": [
     "frontend", "front-end", "front end", "react", "mobile",
     "full stack", "fullstack", "full-stack", "ui",
