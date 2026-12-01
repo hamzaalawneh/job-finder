@@ -22,6 +22,9 @@ input[type=search]{width:100%;padding:12px 14px;font-size:1rem;border:1px solid 
 a.apply{display:inline-block;margin-top:10px;color:var(--accent);font-weight:600;text-decoration:none}
 a.apply:hover{text-decoration:underline}
 .empty{color:var(--muted);padding:24px 0;text-align:center}
+.sechead{font-size:1.15rem;margin:22px 0 10px;padding-bottom:6px;border-bottom:2px solid var(--line)}
+.sechead small{color:var(--muted);font-weight:400;font-size:.85rem}
+.secempty{color:var(--muted);font-size:.9rem;margin:0 0 6px}
 details{margin-top:22px;color:var(--muted);font-size:.85rem}
 """
 
@@ -34,6 +37,9 @@ q.addEventListener('input',()=>{
     const ok=c.dataset.text.includes(t);
     c.style.display=ok?'':'none';
     if(ok)shown++;
+  });
+  document.querySelectorAll('.sec').forEach(s=>{
+    s.style.display=s.querySelector('.card:not([style*="display: none"])')?'':'none';
   });
   document.getElementById('none').style.display=shown?'none':'';
 });
@@ -57,13 +63,27 @@ def _card(job, first_seen, today):
     )
 
 
-def build_page(jobs, first_seen, statuses, today, updated_at):
-    """jobs: list of job dicts. first_seen: {job id: date}. Returns the HTML string."""
+def _section(name, jobs, first_seen, today):
     # Newest first; jobs with no posted date go last.
     ordered = sorted(jobs, key=lambda j: j["posted"] or "", reverse=True)
+    n = len(ordered)
     cards = "".join(_card(j, first_seen[j["id"]], today) for j in ordered)
-    if not cards:
-        cards = ""
+    body = f'<div class="grid">{cards}</div>' if n else (
+        '<p class="secempty">No matching jobs right now.</p>'
+    )
+    return (
+        f'<section class="sec"><h3 class="sechead">{html.escape(name)} '
+        f"<small>{n} role{'s' if n != 1 else ''}</small></h3>{body}</section>"
+    )
+
+
+def build_page(sections, first_seen, statuses, today, updated_at):
+    """sections: ordered list of (name, [job dicts]). first_seen: {job id: date}.
+
+    Returns the HTML string.
+    """
+    total = sum(len(js) for _, js in sections)
+    cards = "".join(_section(name, js, first_seen, today) for name, js in sections)
     status_html = "<br>".join(html.escape(s) for s in statuses)
     return f"""<!doctype html>
 <html lang="en"><head>
@@ -73,11 +93,11 @@ def build_page(jobs, first_seen, statuses, today, updated_at):
 <title>Job Finder</title>
 <style>{CSS}</style>
 </head><body><div class="wrap">
-<h1>Job Finder: Riyadh</h1>
-<p class="sub">{len(ordered)} open matching role{"s" if len(ordered) != 1 else ""} &middot; updated {html.escape(updated_at)}</p>
+<h1>Job Finder</h1>
+<p class="sub">{total} open matching role{"s" if total != 1 else ""} &middot; updated {html.escape(updated_at)}</p>
 <input id="q" type="search" placeholder="Filter by title, company or location" autocomplete="off">
-<div class="grid">{cards}</div>
-<p id="none" class="empty" style="display:{"" if not ordered else "none"}">No matching jobs right now.</p>
+{cards}
+<p id="none" class="empty" style="display:none">No jobs match your filter.</p>
 <details><summary>Sources checked</summary><p>{status_html}</p></details>
 </div><script>{JS}</script></body></html>
 """

@@ -24,14 +24,18 @@ def _has_word(text, words):
     return any(re.search(rf"\b{re.escape(w)}\b", text) for w in words)
 
 
-def matches(job, config):
+def section_for(job, config):
+    """Return the name of the section (e.g. "Saudi Arabia") a job belongs to, or None."""
     title = job["title"].lower()
     location = job["location"].lower()
-    if not any(w in location for w in config["location_contains"]):
-        return False
     if _has_word(title, config["title_exclude"]):
-        return False
-    return _has_word(title, config["title_include"])
+        return None
+    if not _has_word(title, config["title_include"]):
+        return None
+    for section in config["sections"]:
+        if _has_word(location, section["location_contains"]):
+            return section["name"]
+    return None
 
 
 def load_state(path=STATE_FILE):
@@ -68,7 +72,12 @@ def main():
             statuses.append(f"{company['name']}: FAILED ({e})")
             failed += 1
             continue
-        kept = [j for j in jobs if matches(j, config)]
+        kept = []
+        for j in jobs:
+            name = section_for(j, config)
+            if name:
+                j["section"] = name
+                kept.append(j)
         statuses.append(f"{company['name']}: {len(jobs)} jobs, {len(kept)} match")
         jobs_now.extend(kept)
 
@@ -82,7 +91,9 @@ def main():
 
     # Fingerprint of what the page would list. Same jobs => same fingerprint.
     fingerprint = hashlib.sha256(
-        "\n".join(sorted(f"{j['id']}|{j['title']}|{j['location']}" for j in jobs_now)).encode()
+        "\n".join(
+            sorted(f"{j['id']}|{j['title']}|{j['location']}|{j['section']}" for j in jobs_now)
+        ).encode()
     ).hexdigest()
     state = load_state()
     changed = fingerprint != state.get("hash")
@@ -96,8 +107,12 @@ def main():
     save_seen(seen)
 
     first_seen = {j["id"]: datetime.fromisoformat(seen[j["id"]]).date() for j in jobs_now}
+    sections = [
+        (s["name"], [j for j in jobs_now if j["section"] == s["name"]])
+        for s in config["sections"]
+    ]
     page = build_page(
-        jobs_now, first_seen, statuses, today, f"{state['changed_at']} Jordan time"
+        sections, first_seen, statuses, today, f"{state['changed_at']} Jordan time"
     )
     path = write_site(page)
     set_output("changed", "true" if changed else "false")

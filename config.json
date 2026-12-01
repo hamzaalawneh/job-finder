@@ -1,13 +1,63 @@
 {
-  "location_contains": ["riyadh", "ksa"],
+  "sections": [
+    {
+      "name": "Saudi Arabia",
+      "location_contains": [
+        "riyadh",
+        "ksa",
+        "saudi",
+        "jeddah",
+        "dammam",
+        "khobar",
+        "jubail",
+        "mecca",
+        "medina",
+        "neom",
+        "tabuk",
+        "abha"
+      ]
+    },
+    {
+      "name": "Jordan",
+      "location_contains": [
+        "jordan",
+        "amman",
+        "irbid",
+        "aqaba",
+        "zarqa"
+      ]
+    }
+  ],
   "title_include": [
-    "frontend", "front-end", "front end", "react", "mobile",
-    "full stack", "fullstack", "full-stack", "ui",
-    "web developer", "software engineer", "software developer"
+    "frontend",
+    "front-end",
+    "front end",
+    "react",
+    "mobile",
+    "full stack",
+    "fullstack",
+    "full-stack",
+    "ui",
+    "web developer",
+    "software engineer",
+    "software developer"
   ],
   "title_exclude": [
-    "intern", "internship", "junior", "backend", "back-end",
-    "data", "devops", "sre", "qa", "sales", "support", "recruit",
-    "saudi only", "saudi national", "saudis only", "saudi nationals"
+    "intern",
+    "internship",
+    "junior",
+    "backend",
+    "back-end",
+    "data",
+    "devops",
+    "sre",
+    "qa",
+    "sales",
+    "support",
+    "recruit",
+    "saudi only",
+    "saudi national",
+    "saudis only",
+    "saudi nationals"
   ]
 }

@@ -3,7 +3,10 @@
 Each fetcher returns a list of dicts with the same keys:
 id, title, company, location, url, posted
 """
+import html as html_lib
 import json
+import re
+import urllib.parse
 import urllib.request
 
 TIMEOUT = 20
@@ -104,7 +107,53 @@ def fetch_pinpoint(company):
     return jobs
 
 
+def _get_text(url):
+    req = urllib.request.Request(url, headers={"User-Agent": "job-finder/0.1"})
+    with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
+        return resp.read().decode("utf-8", errors="ignore")
+
+
+def fetch_inspire(company):
+    """Inspire for Solutions Development (inspirejo.com).
+
+    Reads the live list on its vacancies page (robots.txt allows it). Titles
+    sometimes name the place ("... in Amman"); the page says its other
+    full-time roles are at the Amman head office, so that is the default.
+    The page shows no posted dates.
+    """
+    base = f"https://{company['slug']}/"
+    page = _get_text(base + "vacancies")
+    jobs, seen_urls = [], set()
+    for href, inner in re.findall(
+        r'<a[^>]+href="([^"]*vacancies/[^"]+)"[^>]*>(.*?)</a>', page, re.S
+    ):
+        title = re.sub(r"\s+", " ", html_lib.unescape(re.sub(r"<[^>]+>", " ", inner))).strip()
+        url = urllib.parse.urljoin(base, href)
+        if not title or url in seen_urls:
+            continue
+        seen_urls.add(url)
+        low = title.lower()
+        if "egypt" in low or "cairo" in low:
+            location = "Cairo, Egypt"
+        elif "ksa" in low or "riyadh" in low:
+            location = "Riyadh, KSA"
+        else:
+            location = "Amman, Jordan"
+        jobs.append(
+            {
+                "id": f"inspire:{url.rsplit('/', 1)[-1].removesuffix('.html')}",
+                "title": title,
+                "company": company["name"],
+                "location": location,
+                "url": url,
+                "posted": "",
+            }
+        )
+    return jobs
+
+
 FETCHERS = {
+    "inspire": fetch_inspire,
     "pinpoint": fetch_pinpoint,
     "workable": fetch_workable,
     "greenhouse": fetch_greenhouse,
