@@ -1,0 +1,13 @@
+{
+  "location_contains": ["riyadh"],
+  "title_include": [
+    "frontend", "front-end", "front end", "react", "mobile",
+    "full stack", "fullstack", "full-stack", "ui",
+    "web developer", "software engineer", "software developer"
+  ],
+  "title_exclude": [
+    "intern", "internship", "junior", "backend", "back-end",
+    "data", "devops", "sre", "qa", "sales", "support", "recruit",
+    "saudi only", "saudi national", "saudis only", "saudi nationals"
+  ]
+}

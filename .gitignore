@@ -1,0 +1,16 @@
+# Secrets: never commit these
+.env
+*.env
+
+# Python
+__pycache__/
+*.pyc
+seen.json.tmp
+
+# Personal planning docs and review reports (keep local)
+design_draft.md
+build_plan.md
+*_report.md
+
+# Built by the workflow
+site/

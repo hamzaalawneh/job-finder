@@ -1,0 +1,96 @@
+"""Read open jobs from public job-board endpoints.
+
+Each fetcher returns a list of dicts with the same keys:
+id, title, company, location, url, posted
+"""
+import json
+import urllib.request
+
+TIMEOUT = 20
+
+
+def _get_json(url):
+    req = urllib.request.Request(url, headers={"User-Agent": "job-finder/0.1"})
+    with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
+        return json.load(resp)
+
+
+def fetch_greenhouse(company):
+    data = _get_json(
+        f"https://boards-api.greenhouse.io/v1/boards/{company['slug']}/jobs"
+    )
+    return [
+        {
+            "id": f"greenhouse:{company['slug']}:{j['id']}",
+            "title": j["title"].strip(),
+            "company": company["name"],
+            "location": (j.get("location") or {}).get("name", "").strip(),
+            "url": j["absolute_url"],
+            "posted": (j.get("updated_at") or "")[:10],
+        }
+        for j in data["jobs"]
+    ]
+
+
+def fetch_lever(company):
+    data = _get_json(f"https://api.lever.co/v0/postings/{company['slug']}?mode=json")
+    return [
+        {
+            "id": f"lever:{company['slug']}:{j['id']}",
+            "title": j["text"].strip(),
+            "company": company["name"],
+            "location": (j.get("categories") or {}).get("location", "") or "",
+            "url": j["hostedUrl"],
+            "posted": "",
+        }
+        for j in data
+    ]
+
+
+def fetch_ashby(company):
+    data = _get_json(
+        f"https://api.ashbyhq.com/posting-api/job-board/{company['slug']}"
+    )
+    return [
+        {
+            "id": f"ashby:{company['slug']}:{j['id']}",
+            "title": j["title"].strip(),
+            "company": company["name"],
+            "location": j.get("location") or "",
+            "url": j["jobUrl"],
+            "posted": (j.get("publishedAt") or "")[:10],
+        }
+        for j in data["jobs"]
+    ]
+
+
+def fetch_workable(company):
+    data = _get_json(
+        f"https://apply.workable.com/api/v1/widget/accounts/{company['slug']}"
+        "?details=true"
+    )
+    return [
+        {
+            "id": f"workable:{company['slug']}:{j['shortcode']}",
+            "title": j["title"].strip(),
+            "company": company["name"],
+            "location": ", ".join(
+                p for p in (j.get("city"), j.get("country")) if p
+            ),
+            "url": j.get("url") or j.get("shortlink"),
+            "posted": (j.get("published_on") or j.get("created_at") or "")[:10],
+        }
+        for j in data["jobs"]
+    ]
+
+
+FETCHERS = {
+    "workable": fetch_workable,
+    "greenhouse": fetch_greenhouse,
+    "lever": fetch_lever,
+    "ashby": fetch_ashby,
+}
+
+
+def fetch_company(company):
+    return FETCHERS[company["platform"]](company)

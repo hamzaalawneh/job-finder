@@ -1,0 +1,55 @@
+name: Update job page
+
+on:
+  schedule:
+    # GitHub uses UTC. Jordan is UTC+3 all year.
+    # Runs start early because GitHub often starts scheduled jobs late.
+    - cron: "30 6 * * *"   # about 09:30 Jordan time, page ready by 10:00
+    - cron: "30 12 * * *"  # about 15:30 Jordan time, page ready by 16:00
+  workflow_dispatch:       # lets you click "Run workflow" to update now
+
+permissions:
+  contents: write   # to save seen.json back to the repo
+  pages: write      # to publish the page
+  id-token: write   # required by the Pages deploy step
+
+concurrency:
+  group: job-page
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build the page
+        run: python main.py
+
+      - name: Save seen.json
+        run: |
+          git config user.name "job-finder-bot"
+          git config user.email "job-finder-bot@users.noreply.github.com"
+          git add seen.json
+          git diff --cached --quiet || git commit -m "Update seen jobs"
+          git push
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

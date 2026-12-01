@@ -1,0 +1,91 @@
+"""Build the web page (site/index.html) from the list of jobs."""
+import html
+import os
+
+NEW_DAYS = 2  # a job is badged "new" for this many days after it was first seen
+
+CSS = """
+:root{--bg:#f6f7f9;--card:#fff;--text:#1a1d21;--muted:#5f6b7a;--line:#e3e6ea;--accent:#2457d6;--new:#0b7a45}
+@media(prefers-color-scheme:dark){:root{--bg:#14171b;--card:#1d2127;--text:#e8ebef;--muted:#9aa5b1;--line:#2c323a;--accent:#7aa2ff;--new:#4cc38a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.wrap{max-width:960px;margin:0 auto;padding:16px}
+h1{font-size:1.4rem;margin:8px 0 2px}
+.sub{color:var(--muted);font-size:.9rem;margin:0 0 14px}
+input[type=search]{width:100%;padding:12px 14px;font-size:1rem;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--text);margin-bottom:14px}
+.grid{display:grid;grid-template-columns:1fr;gap:10px}
+@media(min-width:720px){.grid{grid-template-columns:1fr 1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.card h2{font-size:1.02rem;margin:0 0 4px}
+.meta{color:var(--muted);font-size:.88rem}
+.badge{display:inline-block;font-size:.72rem;font-weight:600;color:#fff;background:var(--new);border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:middle}
+a.apply{display:inline-block;margin-top:10px;color:var(--accent);font-weight:600;text-decoration:none}
+a.apply:hover{text-decoration:underline}
+.empty{color:var(--muted);padding:24px 0;text-align:center}
+details{margin-top:22px;color:var(--muted);font-size:.85rem}
+"""
+
+JS = """
+const q=document.getElementById('q');
+q.addEventListener('input',()=>{
+  const t=q.value.toLowerCase().trim();
+  let shown=0;
+  document.querySelectorAll('.card').forEach(c=>{
+    const ok=c.dataset.text.includes(t);
+    c.style.display=ok?'':'none';
+    if(ok)shown++;
+  });
+  document.getElementById('none').style.display=shown?'none':'';
+});
+"""
+
+
+def _card(job, first_seen, today):
+    e = html.escape
+    is_new = (today - first_seen).days < NEW_DAYS
+    badge = '<span class="badge">NEW</span>' if is_new else ""
+    posted = job["posted"] or "date unknown"
+    text = f"{job['title']} {job['company']} {job['location']}".lower()
+    return (
+        f'<div class="card" data-text="{e(text, quote=True)}">'
+        f"<h2>{e(job['title'])}{badge}</h2>"
+        f'<div class="meta">{e(job["company"])} &middot; {e(job["location"])}'
+        f" &middot; posted {e(posted)}</div>"
+        f'<a class="apply" href="{e(job["url"], quote=True)}" target="_blank" '
+        f'rel="noopener noreferrer">View &amp; apply &rarr;</a>'
+        f"</div>"
+    )
+
+
+def build_page(jobs, first_seen, statuses, today, updated_at):
+    """jobs: list of job dicts. first_seen: {job id: date}. Returns the HTML string."""
+    # Newest first; jobs with no posted date go last.
+    ordered = sorted(jobs, key=lambda j: j["posted"] or "", reverse=True)
+    cards = "".join(_card(j, first_seen[j["id"]], today) for j in ordered)
+    if not cards:
+        cards = ""
+    status_html = "<br>".join(html.escape(s) for s in statuses)
+    return f"""<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Job Finder</title>
+<style>{CSS}</style>
+</head><body><div class="wrap">
+<h1>Job Finder: Riyadh</h1>
+<p class="sub">{len(ordered)} open matching role{"s" if len(ordered) != 1 else ""} &middot; updated {html.escape(updated_at)}</p>
+<input id="q" type="search" placeholder="Filter by title, company or location" autocomplete="off">
+<div class="grid">{cards}</div>
+<p id="none" class="empty" style="display:{"" if not ordered else "none"}">No matching jobs right now.</p>
+<details><summary>Sources checked</summary><p>{status_html}</p></details>
+</div><script>{JS}</script></body></html>
+"""
+
+
+def write_site(page_html, out_dir="site"):
+    os.makedirs(out_dir, exist_ok=True)
+    path = os.path.join(out_dir, "index.html")
+    with open(path, "w") as f:
+        f.write(page_html)
+    return path
