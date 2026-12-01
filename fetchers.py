@@ -84,7 +84,28 @@ def fetch_workable(company):
     ]
 
 
+def fetch_pinpoint(company):
+    data = _get_json(f"https://{company['slug']}.pinpointhq.com/postings.json")
+    jobs = []
+    for j in data["data"]:
+        loc = j.get("location") or {}
+        # The feed gives the city and a short label like "KSA" separately.
+        location = ", ".join(p for p in (loc.get("city"), loc.get("name")) if p)
+        jobs.append(
+            {
+                "id": f"pinpoint:{company['slug']}:{j['id']}",
+                "title": j["title"].strip(),
+                "company": company["name"],
+                "location": location,
+                "url": j["url"],
+                "posted": "",  # the feed has no posted date
+            }
+        )
+    return jobs
+
+
 FETCHERS = {
+    "pinpoint": fetch_pinpoint,
     "workable": fetch_workable,
     "greenhouse": fetch_greenhouse,
     "lever": fetch_lever,
