@@ -89,37 +89,40 @@ def main():
         set_output("changed", "false")
         sys.exit(1)
 
-    # Fingerprint of what the page would list. Same jobs => same fingerprint.
-    fingerprint = hashlib.sha256(
-        "\n".join(
-            sorted(f"{j['id']}|{j['title']}|{j['location']}|{j['section']}" for j in jobs_now)
-        ).encode()
-    ).hexdigest()
-    fingerprint += hashlib.sha256(json.dumps(config.get("manual_links", [])).encode()).hexdigest()
-    state = load_state()
-    changed = fingerprint != state.get("hash")
-    if changed:
-        state = {"hash": fingerprint, "changed_at": now.strftime("%Y-%m-%d %H:%M")}
-        with open(STATE_FILE, "w") as f:
-            json.dump(state, f, indent=2)
-
     for j in jobs_now:
         seen.setdefault(j["id"], today.isoformat())
     save_seen(seen)
-
     first_seen = {j["id"]: datetime.fromisoformat(seen[j["id"]]).date() for j in jobs_now}
     sections = [
         (s["name"], [j for j in jobs_now if j["section"] == s["name"]])
         for s in config["sections"]
     ]
-    page = build_page(
-        sections,
-        first_seen,
-        statuses,
-        today,
-        f"{state['changed_at']} Jordan time",
-        config.get("manual_links", []),
-    )
+
+    def render(changed_at):
+        return build_page(
+            sections,
+            first_seen,
+            statuses,
+            today,
+            f"{changed_at} Jordan time",
+            config.get("manual_links", []),
+        )
+
+    # The page is rebuilt with the last "changed" time. If it differs from the
+    # page published last time (new job, new design, ...), stamp it with now.
+    state = load_state()
+    page = render(state.get("changed_at") or now.strftime("%Y-%m-%d %H:%M"))
+    digest = hashlib.sha256(page.encode()).hexdigest()
+    changed = digest != state.get("hash")
+    if changed:
+        changed_at = now.strftime("%Y-%m-%d %H:%M")
+        page = render(changed_at)
+        with open(STATE_FILE, "w") as f:
+            json.dump(
+                {"hash": hashlib.sha256(page.encode()).hexdigest(), "changed_at": changed_at},
+                f,
+                indent=2,
+            )
     path = write_site(page)
     set_output("changed", "true" if changed else "false")
     print(f"Wrote {path} with {len(jobs_now)} job(s); list changed: {changed}.")

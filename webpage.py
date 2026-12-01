@@ -26,24 +26,57 @@ a.apply:hover{text-decoration:underline}
 .sechead small{color:var(--muted);font-weight:400;font-size:.85rem}
 .secempty{color:var(--muted);font-size:.9rem;margin:0 0 6px}
 ul.manual{margin:8px 0 0;padding-left:20px}ul.manual li{margin:4px 0}ul.manual a{color:var(--accent)}
+.card.applied{opacity:.62;border-style:dashed}
+.tag-applied{display:none;font-size:.72rem;font-weight:600;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:0 6px;margin-left:6px;vertical-align:middle}
+.card.applied .tag-applied{display:inline-block}
+.actions{display:flex;gap:14px;align-items:center;margin-top:10px}
+.actions a.apply{margin-top:0}
+button.mark{background:none;border:0;padding:0;font:inherit;font-size:.85rem;color:var(--muted);cursor:pointer;text-decoration:underline}
+.bar{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:-4px 0 6px;color:var(--muted);font-size:.88rem}
+.bar label{cursor:pointer}
 details{margin-top:22px;color:var(--muted);font-size:.85rem}
 """
 
 JS = """
+const KEY='jobfinder.applied.v1';
 const q=document.getElementById('q');
-q.addEventListener('input',()=>{
+const hideBox=document.getElementById('hide');
+const countEl=document.getElementById('appliedCount');
+function load(){try{return new Set(JSON.parse(localStorage.getItem(KEY)||'[]'));}catch(e){return new Set();}}
+function save(s){try{localStorage.setItem(KEY,JSON.stringify([...s]));}catch(e){}}
+let applied=load();
+function refresh(){
   const t=q.value.toLowerCase().trim();
-  let shown=0;
+  const hide=hideBox.checked;
+  let shown=0,nApplied=0;
   document.querySelectorAll('.card').forEach(c=>{
-    const ok=c.dataset.text.includes(t);
+    const isA=applied.has(c.dataset.id);
+    if(isA)nApplied++;
+    c.classList.toggle('applied',isA);
+    c.querySelector('button.mark').textContent=isA?'Undo':'Mark as applied';
+    const ok=c.dataset.text.includes(t)&&!(hide&&isA);
     c.style.display=ok?'':'none';
     if(ok)shown++;
   });
   document.querySelectorAll('.sec').forEach(s=>{
-    s.style.display=s.querySelector('.card:not([style*="display: none"])')?'':'none';
+    s.style.display=s.querySelector('.card:not([style*="display: none"])')||!s.querySelector('.card')?'':'none';
   });
-  document.getElementById('none').style.display=shown?'none':'';
+  countEl.textContent=nApplied+' applied';
+  document.getElementById('none').style.display=shown||!document.querySelector('.card')?'none':'';
+}
+document.addEventListener('click',e=>{
+  const a=e.target.closest('a.apply');
+  const b=e.target.closest('button.mark');
+  if(a){applied.add(a.closest('.card').dataset.id);save(applied);refresh();}
+  if(b){
+    const id=b.closest('.card').dataset.id;
+    if(applied.has(id))applied.delete(id);else applied.add(id);
+    save(applied);refresh();
+  }
 });
+q.addEventListener('input',refresh);
+hideBox.addEventListener('change',refresh);
+refresh();
 """
 
 
@@ -54,12 +87,13 @@ def _card(job, first_seen, today):
     posted = job["posted"] or "date unknown"
     text = f"{job['title']} {job['company']} {job['location']}".lower()
     return (
-        f'<div class="card" data-text="{e(text, quote=True)}">'
-        f"<h2>{e(job['title'])}{badge}</h2>"
+        f'<div class="card" data-id="{e(job["id"], quote=True)}" data-text="{e(text, quote=True)}">'
+        f"<h2>{e(job['title'])}{badge}<span class=\"tag-applied\">Applied</span></h2>"
         f'<div class="meta">{e(job["company"])} &middot; {e(job["location"])}'
         f" &middot; posted {e(posted)}</div>"
-        f'<a class="apply" href="{e(job["url"], quote=True)}" target="_blank" '
+        f'<div class="actions"><a class="apply" href="{e(job["url"], quote=True)}" target="_blank" '
         f'rel="noopener noreferrer">View &amp; apply &rarr;</a>'
+        f'<button type="button" class="mark">Mark as applied</button></div>'
         f"</div>"
     )
 
@@ -109,6 +143,8 @@ def build_page(sections, first_seen, statuses, today, updated_at, manual_links=(
 <h1>Job Finder</h1>
 <p class="sub">{total} open matching role{"s" if total != 1 else ""} &middot; updated {html.escape(updated_at)}</p>
 <input id="q" type="search" placeholder="Filter by title, company or location" autocomplete="off">
+<div class="bar"><span id="appliedCount">0 applied</span>
+<label><input type="checkbox" id="hide"> Hide applied</label></div>
 {cards}
 <p id="none" class="empty" style="display:none">No jobs match your filter.</p>
 {manual_block}
