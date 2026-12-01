@@ -1,15 +1,78 @@
 [
-  {"name": "Tamara", "platform": "greenhouse", "slug": "tamara"},
-  {"name": "Tabby", "platform": "pinpoint", "slug": "tabby"},
-  {"name": "Lean Technologies", "platform": "ashby", "slug": "leantech"},
-  {"name": "Thndr", "platform": "ashby", "slug": "thndr"},
-  {"name": "Tawantech", "platform": "workable", "slug": "tawantech"},
-  {"name": "Lucidya", "platform": "workable", "slug": "lucidya"},
-  {"name": "Webook", "platform": "workable", "slug": "webook"},
-  {"name": "Inspire", "platform": "inspire", "slug": "inspirejo.com"},
-  {"name": "StatusNeo", "platform": "zoho", "slug": "statusneo.zohorecruit.in"},
-  {"name": "Datasack", "platform": "datasack", "slug": "www.datasack.in"},
-  {"name": "Zain Cash Jordan", "platform": "workable", "slug": "zaincash-jordan"},
-  {"name": "Optimiza", "platform": "workable", "slug": "optimiza-4"},
-  {"name": "Tamatem", "platform": "workable", "slug": "tamatem"}
+  {
+    "name": "Tamara",
+    "platform": "greenhouse",
+    "slug": "tamara"
+  },
+  {
+    "name": "Tabby",
+    "platform": "pinpoint",
+    "slug": "tabby"
+  },
+  {
+    "name": "Lean Technologies",
+    "platform": "ashby",
+    "slug": "leantech"
+  },
+  {
+    "name": "Thndr",
+    "platform": "ashby",
+    "slug": "thndr"
+  },
+  {
+    "name": "Tawantech",
+    "platform": "workable",
+    "slug": "tawantech"
+  },
+  {
+    "name": "Lucidya",
+    "platform": "workable",
+    "slug": "lucidya"
+  },
+  {
+    "name": "Webook",
+    "platform": "workable",
+    "slug": "webook"
+  },
+  {
+    "name": "Inspire",
+    "platform": "inspire",
+    "slug": "inspirejo.com"
+  },
+  {
+    "name": "StatusNeo",
+    "platform": "zoho",
+    "slug": "statusneo.zohorecruit.in"
+  },
+  {
+    "name": "Datasack",
+    "platform": "datasack",
+    "slug": "www.datasack.in"
+  },
+  {
+    "name": "Zain Cash Jordan",
+    "platform": "workable",
+    "slug": "zaincash-jordan"
+  },
+  {
+    "name": "Optimiza",
+    "platform": "workable",
+    "slug": "optimiza-4"
+  },
+  {
+    "name": "Tamatem",
+    "platform": "workable",
+    "slug": "tamatem"
+  },
+  {
+    "name": "Aspire",
+    "platform": "zoho",
+    "slug": "aspire.zohorecruit.com",
+    "default_location": "Amman, Jordan"
+  },
+  {
+    "name": "PwC Middle East",
+    "platform": "talentbrew",
+    "slug": "careers.pwc.com"
+  }
 ]

@@ -59,5 +59,32 @@
     "saudi national",
     "saudis only",
     "saudi nationals"
+  ],
+  "manual_links": [
+    {
+      "name": "Seera Group (Almosafer, Lumi)",
+      "country": "Saudi Arabia",
+      "url": "https://www.seera.sa/en/careers"
+    },
+    {
+      "name": "Ejada",
+      "country": "Saudi Arabia",
+      "url": "https://careers.ejada.com/en/"
+    },
+    {
+      "name": "Neoleap",
+      "country": "Saudi Arabia",
+      "url": "https://neoleap.com.sa/en/careers"
+    },
+    {
+      "name": "Alina Group Jordan",
+      "country": "Jordan",
+      "url": "https://join.com/companies/makeworkflowde"
+    },
+    {
+      "name": "Eskadenia Software",
+      "country": "Jordan",
+      "url": "https://eskadenia.com/careers"
+    }
   ]
 }

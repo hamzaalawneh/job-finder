@@ -95,6 +95,7 @@ def main():
             sorted(f"{j['id']}|{j['title']}|{j['location']}|{j['section']}" for j in jobs_now)
         ).encode()
     ).hexdigest()
+    fingerprint += hashlib.sha256(json.dumps(config.get("manual_links", [])).encode()).hexdigest()
     state = load_state()
     changed = fingerprint != state.get("hash")
     if changed:
@@ -112,7 +113,12 @@ def main():
         for s in config["sections"]
     ]
     page = build_page(
-        sections, first_seen, statuses, today, f"{state['changed_at']} Jordan time"
+        sections,
+        first_seen,
+        statuses,
+        today,
+        f"{state['changed_at']} Jordan time",
+        config.get("manual_links", []),
     )
     path = write_site(page)
     set_output("changed", "true" if changed else "false")

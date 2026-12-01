@@ -25,6 +25,7 @@ a.apply:hover{text-decoration:underline}
 .sechead{font-size:1.15rem;margin:22px 0 10px;padding-bottom:6px;border-bottom:2px solid var(--line)}
 .sechead small{color:var(--muted);font-weight:400;font-size:.85rem}
 .secempty{color:var(--muted);font-size:.9rem;margin:0 0 6px}
+ul.manual{margin:8px 0 0;padding-left:20px}ul.manual li{margin:4px 0}ul.manual a{color:var(--accent)}
 details{margin-top:22px;color:var(--muted);font-size:.85rem}
 """
 
@@ -77,7 +78,7 @@ def _section(name, jobs, first_seen, today):
     )
 
 
-def build_page(sections, first_seen, statuses, today, updated_at):
+def build_page(sections, first_seen, statuses, today, updated_at, manual_links=()):
     """sections: ordered list of (name, [job dicts]). first_seen: {job id: date}.
 
     Returns the HTML string.
@@ -85,6 +86,18 @@ def build_page(sections, first_seen, statuses, today, updated_at):
     total = sum(len(js) for _, js in sections)
     cards = "".join(_section(name, js, first_seen, today) for name, js in sections)
     status_html = "<br>".join(html.escape(s) for s in statuses)
+    manual_html = "".join(
+        f'<li><a href="{html.escape(m["url"], quote=True)}" target="_blank" '
+        f'rel="noopener noreferrer">{html.escape(m["name"])}</a> '
+        f'<small>({html.escape(m["country"])})</small></li>'
+        for m in manual_links
+    )
+    manual_block = (
+        '<details open><summary>Check by hand (no job list I can read)</summary>'
+        f'<ul class="manual">{manual_html}</ul></details>'
+        if manual_html
+        else ""
+    )
     return f"""<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8">
@@ -98,6 +111,7 @@ def build_page(sections, first_seen, statuses, today, updated_at):
 <input id="q" type="search" placeholder="Filter by title, company or location" autocomplete="off">
 {cards}
 <p id="none" class="empty" style="display:none">No jobs match your filter.</p>
+{manual_block}
 <details><summary>Sources checked</summary><p>{status_html}</p></details>
 </div><script>{JS}</script></body></html>
 """

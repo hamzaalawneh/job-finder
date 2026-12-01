@@ -177,6 +177,7 @@ def fetch_zoho(company):
             continue
         slug = re.sub(r"[^A-Za-z0-9]+", "-", title).strip("-")
         location = ", ".join(p for p in (rec.get("City"), rec.get("Country")) if p)
+        location = location or company.get("default_location", "")
         jobs.append(
             {
                 "id": f"zoho:{company['slug']}:{rec['id']}",
@@ -222,7 +223,51 @@ def fetch_datasack(company):
     return jobs
 
 
+def fetch_talentbrew(company):
+    """PwC Middle East (careers.pwc.com). robots.txt allows /search-jobs.
+
+    The search page is plain HTML with one link per job; the link starts with the
+    city ("/job/Amman-..."), which is used as the location.
+    """
+    base = f"https://{company['slug']}"
+    places = {
+        "Amman": "Amman, Jordan",
+        "Riyadh": "Riyadh, Saudi Arabia",
+        "Jeddah": "Jeddah, Saudi Arabia",
+        "Dammam": "Dammam, Saudi Arabia",
+    }
+    jobs, seen_ids = [], set()
+    for query_city in ("Amman", "Riyadh"):
+        page = _get_text(
+            f"{base}/search-jobs?k=engineer&l={urllib.parse.quote(query_city)}"
+        )
+        for href, inner in re.findall(r'<a href="(/job/[^"]+)"[^>]*>(.*?)</a>', page, re.S):
+            path = html_lib.unescape(href)
+            city = path[len("/job/"):].split("-", 1)[0]
+            if city not in places:
+                continue  # the search also returns other cities
+            num = re.search(r"/(\d+)/?$", path)
+            if not num or num.group(1) in seen_ids:
+                continue
+            seen_ids.add(num.group(1))
+            title = re.sub(r"\s+", " ", html_lib.unescape(re.sub(r"<[^>]+>", " ", inner))).strip()
+            if not title:
+                continue
+            jobs.append(
+                {
+                    "id": f"pwc:{num.group(1)}",
+                    "title": title,
+                    "company": company["name"],
+                    "location": places[city],
+                    "url": base + path,
+                    "posted": "",
+                }
+            )
+    return jobs
+
+
 FETCHERS = {
+    "talentbrew": fetch_talentbrew,
     "zoho": fetch_zoho,
     "datasack": fetch_datasack,
     "inspire": fetch_inspire,
