@@ -8,5 +8,8 @@
   {"name": "Webook", "platform": "workable", "slug": "webook"},
   {"name": "Inspire", "platform": "inspire", "slug": "inspirejo.com"},
   {"name": "StatusNeo", "platform": "zoho", "slug": "statusneo.zohorecruit.in"},
-  {"name": "Datasack", "platform": "datasack", "slug": "www.datasack.in"}
+  {"name": "Datasack", "platform": "datasack", "slug": "www.datasack.in"},
+  {"name": "Zain Cash Jordan", "platform": "workable", "slug": "zaincash-jordan"},
+  {"name": "Optimiza", "platform": "workable", "slug": "optimiza-4"},
+  {"name": "Tamatem", "platform": "workable", "slug": "tamatem"}
 ]
