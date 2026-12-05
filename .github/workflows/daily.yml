@@ -3,9 +3,10 @@ name: Update job page
 on:
   schedule:
     # GitHub uses UTC. Jordan is UTC+3 all year.
-    # Every 30 minutes from 04:00 to 16:30 UTC = 07:00 to 19:30 Jordan time.
-    # GitHub may start runs late or skip some when it is busy.
-    - cron: "*/30 4-16 * * *"
+    # Twice an hour, 04:17-16:47 UTC = 07:17-19:47 Jordan time.
+    # Minutes 17 and 47 avoid :00 and :30, when GitHub is busiest and most
+    # often delays or drops scheduled runs.
+    - cron: "17,47 4-16 * * *"
   workflow_dispatch:       # lets you click "Run workflow" to check now
 
 permissions:
