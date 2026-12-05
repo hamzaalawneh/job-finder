@@ -77,6 +77,26 @@ document.addEventListener('click',e=>{
 q.addEventListener('input',refresh);
 hideBox.addEventListener('change',refresh);
 refresh();
+
+(function(){
+  const el=document.getElementById('lastcheck');
+  const host=location.hostname, parts=location.pathname.split('/').filter(Boolean);
+  if(!host.endsWith('.github.io')||!parts.length)return;
+  const owner=host.split('.')[0], repo=parts[0];
+  fetch('https://api.github.com/repos/'+owner+'/'+repo+'/actions/workflows/daily.yml/runs?status=completed&per_page=1')
+    .then(r=>r.ok?r.json():Promise.reject(r.status))
+    .then(d=>{
+      const run=(d.workflow_runs||[])[0]; if(!run)return;
+      const t=new Date(run.updated_at);
+      const when=t.toLocaleString('en-GB',{timeZone:'Asia/Amman',weekday:'short',hour:'2-digit',minute:'2-digit'});
+      const mins=Math.round((Date.now()-t)/60000);
+      const ago=mins<60?mins+' min ago':Math.round(mins/60)+' h ago';
+      const ok=run.conclusion==='success';
+      el.textContent='Last checked '+when+' Jordan time ('+ago+')'+(ok?'':' \u2014 that run FAILED');
+      if(!ok||mins>180)el.style.color='#c0392b';
+    })
+    .catch(()=>{el.textContent='';});
+})();
 """
 
 
@@ -141,7 +161,7 @@ def build_page(sections, first_seen, statuses, today, updated_at, manual_links=(
 <style>{CSS}</style>
 </head><body><div class="wrap">
 <h1>Job Finder</h1>
-<p class="sub">{total} open matching role{"s" if total != 1 else ""} &middot; updated {html.escape(updated_at)}</p>
+<p class="sub">{total} open matching role{"s" if total != 1 else ""} &middot; list changed {html.escape(updated_at)}<br><span id="lastcheck"></span></p>
 <input id="q" type="search" placeholder="Filter by title, company or location" autocomplete="off">
 <div class="bar"><span id="appliedCount">0 applied</span>
 <label><input type="checkbox" id="hide"> Hide applied</label></div>
